@@ -1,0 +1,741 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Beat Those Cramps! 💪</title>
+<link href="https://fonts.googleapis.com/css2?family=Bangers&family=Nunito:wght@700;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --pink: #ff4d8d;
+    --hot-pink: #ff1a6c;
+    --purple: #8b2fc9;
+    --yellow: #ffe135;
+    --bg: #1a0a2e;
+    --light-purple: #c77dff;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    min-height: 100vh;
+    background: var(--bg);
+    font-family: 'Nunito', sans-serif;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+  }
+
+  /* Animated background stars */
+  .bg-stars {
+    position: fixed; inset: 0; pointer-events: none; z-index: 0;
+  }
+  .star {
+    position: absolute;
+    border-radius: 50%;
+    background: white;
+    animation: twinkle 2s infinite alternate;
+  }
+
+  @keyframes twinkle {
+    from { opacity: 0.2; transform: scale(1); }
+    to   { opacity: 1;   transform: scale(1.4); }
+  }
+
+  .arena {
+    position: relative;
+    z-index: 1;
+    text-align: center;
+    padding: 20px;
+    width: 100%;
+    max-width: 480px;
+  }
+
+  .title {
+    font-family: 'Bangers', cursive;
+    font-size: clamp(2rem, 8vw, 3.2rem);
+    color: var(--yellow);
+    letter-spacing: 3px;
+    text-shadow: 4px 4px 0 var(--hot-pink), 8px 8px 0 #4a0070;
+    margin-bottom: 6px;
+    animation: titleBounce 1s ease infinite alternate;
+  }
+  @keyframes titleBounce {
+    from { transform: rotate(-1deg) scale(1); }
+    to   { transform: rotate(1deg) scale(1.03); }
+  }
+
+  .subtitle {
+    color: var(--light-purple);
+    font-size: 0.95rem;
+    font-weight: 700;
+    margin-bottom: 24px;
+    letter-spacing: 1px;
+  }
+
+  /* HP Bar */
+  .hp-bar-wrap {
+    background: #2d1050;
+    border: 3px solid var(--purple);
+    border-radius: 30px;
+    padding: 5px;
+    margin: 0 auto 24px;
+    width: 80%;
+    box-shadow: 0 0 20px rgba(139,47,201,0.5);
+  }
+  .hp-label {
+    font-family: 'Bangers', cursive;
+    font-size: 0.85rem;
+    color: var(--light-purple);
+    letter-spacing: 2px;
+    margin-bottom: 4px;
+  }
+  .hp-bar {
+    height: 22px;
+    border-radius: 20px;
+    background: linear-gradient(90deg, #ff1a6c, #ff4d8d);
+    transition: width 0.4s cubic-bezier(.68,-0.55,.27,1.55);
+    box-shadow: 0 0 12px var(--hot-pink);
+    width: 100%;
+  }
+
+  /* Monster */
+  .monster-wrap {
+    position: relative;
+    display: inline-block;
+    margin-bottom: 20px;
+  }
+
+  .monster {
+    font-size: clamp(5rem, 18vw, 7.5rem);
+    display: inline-block;
+    filter: drop-shadow(0 0 20px rgba(255,29,108,0.6));
+    transition: transform 0.1s;
+    cursor: default;
+    user-select: none;
+    animation: monsterFloat 3s ease-in-out infinite;
+  }
+  @keyframes monsterFloat {
+    0%,100% { transform: translateY(0) rotate(-3deg); }
+    50%      { transform: translateY(-10px) rotate(3deg); }
+  }
+
+  .monster.hit {
+    animation: monsterHit 0.4s ease;
+  }
+  @keyframes monsterHit {
+    0%   { transform: translate(0,0) rotate(0deg); }
+    20%  { transform: translate(30px,-20px) rotate(20deg); }
+    40%  { transform: translate(-20px,10px) rotate(-15deg); }
+    60%  { transform: translate(15px,-5px) rotate(10deg); }
+    80%  { transform: translate(-10px,5px) rotate(-5deg); }
+    100% { transform: translate(0,0) rotate(0deg); }
+  }
+
+  .monster.dead {
+    animation: monsterDead 0.6s ease forwards;
+  }
+  @keyframes monsterDead {
+    0%   { transform: scale(1) rotate(0deg); opacity: 1; }
+    60%  { transform: scale(1.4) rotate(20deg); opacity: 0.8; }
+    100% { transform: scale(0) rotate(90deg); opacity: 0; }
+  }
+
+  /* Sorry speech bubble */
+  .speech-bubble {
+    position: absolute;
+    top: -20px;
+    left: 50%;
+    transform: translateX(-50%) scale(0);
+    background: white;
+    border: 4px solid #ff1a6c;
+    border-radius: 18px;
+    padding: 8px 14px;
+    font-family: 'Bangers', cursive;
+    font-size: 1.15rem;
+    color: #ff1a6c;
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+    z-index: 10;
+    box-shadow: 3px 3px 0 #4a0070;
+    transition: none;
+  }
+  .speech-bubble::after {
+    content: '';
+    position: absolute;
+    bottom: -14px;
+    left: 50%;
+    transform: translateX(-50%);
+    border: 7px solid transparent;
+    border-top-color: #ff1a6c;
+  }
+  .speech-bubble.show {
+    animation: bubblePop 1.2s ease forwards;
+  }
+  @keyframes bubblePop {
+    0%   { transform: translateX(-50%) scale(0); opacity: 0; }
+    20%  { transform: translateX(-50%) scale(1.2); opacity: 1; }
+    35%  { transform: translateX(-50%) scale(0.95); opacity: 1; }
+    60%  { transform: translateX(-50%) scale(1); opacity: 1; }
+    80%  { transform: translateX(-50%) scale(1); opacity: 1; }
+    100% { transform: translateX(-50%) scale(0.8); opacity: 0; }
+  }
+
+  /* Punch button */
+  .punch-btn {
+    position: relative;
+    font-family: 'Bangers', cursive;
+    font-size: clamp(1.5rem, 6vw, 2rem);
+    letter-spacing: 4px;
+    color: var(--bg);
+    background: linear-gradient(135deg, var(--yellow) 0%, #ffb800 100%);
+    border: none;
+    border-radius: 50px;
+    padding: 16px 48px;
+    cursor: pointer;
+    box-shadow: 0 8px 0 #b07800, 0 0 30px rgba(255,225,53,0.4);
+    transform: translateY(0);
+    transition: transform 0.08s, box-shadow 0.08s;
+    outline: none;
+    -webkit-tap-highlight-color: transparent;
+    overflow: hidden;
+  }
+  .punch-btn:hover {
+    background: linear-gradient(135deg, #ffe866, #ffd700);
+  }
+  .punch-btn:active, .punch-btn.pressing {
+    transform: translateY(6px);
+    box-shadow: 0 2px 0 #b07800, 0 0 15px rgba(255,225,53,0.3);
+  }
+  .punch-btn::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: rgba(255,255,255,0.3);
+    border-radius: inherit;
+    transform: scaleX(0);
+    transform-origin: left;
+  }
+  .punch-btn.ripple::before {
+    animation: rippleAnim 0.4s ease;
+  }
+  @keyframes rippleAnim {
+    from { transform: scaleX(0); opacity: 1; }
+    to   { transform: scaleX(1); opacity: 0; }
+  }
+
+  /* POW effect */
+  .pow {
+    position: fixed;
+    font-family: 'Bangers', cursive;
+    font-size: 4rem;
+    color: var(--yellow);
+    text-shadow: 3px 3px 0 var(--hot-pink), 6px 6px 0 #4a0070;
+    pointer-events: none;
+    z-index: 100;
+    opacity: 0;
+    user-select: none;
+  }
+  .pow.burst {
+    animation: powBurst 0.7s ease forwards;
+  }
+  @keyframes powBurst {
+    0%   { transform: translate(-50%,-50%) scale(0) rotate(-20deg); opacity: 0; }
+    30%  { transform: translate(-50%,-50%) scale(1.4) rotate(10deg); opacity: 1; }
+    60%  { transform: translate(-50%,-50%) scale(1.1) rotate(-5deg); opacity: 1; }
+    100% { transform: translate(-50%,-50%) scale(0.8) rotate(0deg); opacity: 0; }
+  }
+
+  /* Victory screen */
+  .victory {
+    display: none;
+    position: fixed; inset: 0;
+    background: radial-gradient(circle at center, #2d0060 0%, #1a0a2e 100%);
+    z-index: 200;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 20px;
+  }
+  .victory.show { display: flex; animation: victoryIn 0.5s ease; }
+  @keyframes victoryIn {
+    from { opacity: 0; transform: scale(0.9); }
+    to   { opacity: 1; transform: scale(1); }
+  }
+  .victory-emoji { font-size: 5rem; animation: victoryBounce 0.6s ease infinite alternate; }
+  @keyframes victoryBounce {
+    from { transform: scale(1) rotate(-5deg); }
+    to   { transform: scale(1.1) rotate(5deg); }
+  }
+  .victory-title {
+    font-family: 'Bangers', cursive;
+    font-size: clamp(2.5rem, 10vw, 4rem);
+    color: var(--yellow);
+    text-shadow: 4px 4px 0 var(--hot-pink);
+    margin: 12px 0;
+    letter-spacing: 3px;
+  }
+  .victory-msg {
+    color: var(--light-purple);
+    font-size: 1.1rem;
+    font-weight: 700;
+    max-width: 320px;
+    line-height: 1.6;
+    margin-bottom: 30px;
+  }
+  .reset-btn {
+    font-family: 'Bangers', cursive;
+    font-size: 1.4rem;
+    letter-spacing: 3px;
+    background: var(--hot-pink);
+    color: white;
+    border: none;
+    border-radius: 50px;
+    padding: 12px 36px;
+    cursor: pointer;
+    box-shadow: 0 6px 0 #8b0040;
+    transition: transform 0.08s, box-shadow 0.08s;
+  }
+  .reset-btn:active { transform: translateY(4px); box-shadow: 0 2px 0 #8b0040; }
+
+  /* Combo counter */
+  .combo {
+    font-family: 'Bangers', cursive;
+    font-size: 1.2rem;
+    color: var(--light-purple);
+    letter-spacing: 2px;
+    margin-top: 14px;
+    min-height: 28px;
+    transition: all 0.2s;
+  }
+  .combo.hot { color: var(--yellow); text-shadow: 0 0 10px var(--yellow); }
+
+  /* Confetti */
+  .confetti-piece {
+    position: fixed;
+    width: 10px; height: 10px;
+    pointer-events: none;
+    z-index: 300;
+    opacity: 0;
+  }
+
+  /* Screen shake */
+  @keyframes screenShake {
+    0%,100% { transform: translate(0,0); }
+    20% { transform: translate(-8px, 4px); }
+    40% { transform: translate(8px, -4px); }
+    60% { transform: translate(-4px, 8px); }
+    80% { transform: translate(4px, -4px); }
+  }
+  .shake { animation: screenShake 0.4s ease; }
+</style>
+</head>
+<body>
+
+<div class="bg-stars" id="stars"></div>
+
+<!-- POW elements pool -->
+<div class="pow" id="pow1">POW!</div>
+<div class="pow" id="pow2">BAM!</div>
+<div class="pow" id="pow3">WHAM!</div>
+
+<!-- Victory Screen -->
+<div class="victory" id="victory">
+  <div class="victory-emoji">🏆</div>
+  <div class="victory-title">YOU WIN! 💪</div>
+  <div class="victory-msg">
+    Period Cramps have been <strong style="color:var(--yellow)">ABSOLUTELY DESTROYED!</strong><br><br>
+    You're the strongest girl in the universe. 🌸✨ Now rest & take care of yourself, queen! 👑
+  </div>
+  <button class="reset-btn" onclick="resetGame()">🔄 Fight Again!</button>
+</div>
+
+<div class="arena" id="arena">
+  <div class="title">👊 BEAT THE CRAMPS!</div>
+  <div class="subtitle">TAP TO PUNISH THOSE PERIOD CRAMPS</div>
+
+  <!-- HP Bar -->
+  <div class="hp-bar-wrap">
+    <div class="hp-label">CRAMPS HP ❤️</div>
+    <div class="hp-bar" id="hpBar"></div>
+  </div>
+
+  <!-- Monster -->
+  <div class="monster-wrap">
+    <div class="speech-bubble" id="bubble">I'M SORRY! 😭</div>
+    <div class="monster" id="monster">😈</div>
+  </div>
+
+  <br>
+
+  <button class="punch-btn" id="punchBtn" onclick="punch(event)">
+    👊 PUNCH!
+  </button>
+
+  <div class="combo" id="combo"></div>
+</div>
+
+<script>
+  // ============ SOUND ENGINE (Web Audio API - no files needed) ============
+  let audioCtx = null;
+
+  function getCtx() {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    return audioCtx;
+  }
+
+  // Punch thud sound
+  function soundPunch(intensity = 1) {
+    const ctx = getCtx();
+    const t = ctx.currentTime;
+
+    // Noise burst (body hit)
+    const bufSize = ctx.sampleRate * 0.12;
+    const buf = ctx.createBuffer(1, bufSize, ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < bufSize; i++) data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / bufSize, 2);
+    const noise = ctx.createBufferSource();
+    noise.buffer = buf;
+
+    // Low-pass filter for "thud" character
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(400 + intensity * 200, t);
+    filter.frequency.exponentialRampToValueAtTime(80, t + 0.1);
+
+    const gainNode = ctx.createGain();
+    gainNode.gain.setValueAtTime(1.2 * intensity, t);
+    gainNode.gain.exponentialRampToValueAtTime(0.001, t + 0.12);
+
+    noise.connect(filter);
+    filter.connect(gainNode);
+    gainNode.connect(ctx.destination);
+    noise.start(t);
+    noise.stop(t + 0.15);
+
+    // Low sub-thump
+    const osc = ctx.createOscillator();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(120, t);
+    osc.frequency.exponentialRampToValueAtTime(40, t + 0.1);
+    const g2 = ctx.createGain();
+    g2.gain.setValueAtTime(0.8, t);
+    g2.gain.exponentialRampToValueAtTime(0.001, t + 0.12);
+    osc.connect(g2);
+    g2.connect(ctx.destination);
+    osc.start(t);
+    osc.stop(t + 0.15);
+  }
+
+  // Monster ow/cry sound
+  function soundOw() {
+    const ctx = getCtx();
+    const t = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    osc.type = 'sawtooth';
+    // Descending "OWW" pitch
+    const startFreq = 380 + Math.random() * 120;
+    osc.frequency.setValueAtTime(startFreq, t);
+    osc.frequency.exponentialRampToValueAtTime(startFreq * 0.5, t + 0.3);
+
+    const dist = ctx.createWaveShaper();
+    const curve = new Float32Array(256);
+    for (let i = 0; i < 256; i++) {
+      const x = (i * 2) / 256 - 1;
+      curve[i] = (Math.PI + 30) * x / (Math.PI + 30 * Math.abs(x));
+    }
+    dist.curve = curve;
+
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.value = 800;
+    filter.Q.value = 2;
+
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.25, t);
+    g.gain.setValueAtTime(0.25, t + 0.05);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.35);
+
+    osc.connect(dist);
+    dist.connect(filter);
+    filter.connect(g);
+    g.connect(ctx.destination);
+    osc.start(t);
+    osc.stop(t + 0.4);
+  }
+
+  // Combo ding sound (higher pitched satisfying ding)
+  function soundCombo() {
+    const ctx = getCtx();
+    const t = ctx.currentTime;
+    [523, 659, 784].forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      osc.type = 'sine';
+      osc.frequency.value = freq;
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0, t + i * 0.08);
+      g.gain.linearRampToValueAtTime(0.3, t + i * 0.08 + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.001, t + i * 0.08 + 0.4);
+      osc.connect(g);
+      g.connect(ctx.destination);
+      osc.start(t + i * 0.08);
+      osc.stop(t + i * 0.08 + 0.5);
+    });
+  }
+
+  // Monster death wail (long descending cry)
+  function soundDeath() {
+    const ctx = getCtx();
+    const t = ctx.currentTime;
+
+    // Wailing scream
+    const osc = ctx.createOscillator();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(600, t);
+    osc.frequency.setValueAtTime(800, t + 0.1);
+    osc.frequency.exponentialRampToValueAtTime(80, t + 0.8);
+
+    const vib = ctx.createOscillator();
+    vib.frequency.value = 12;
+    const vibGain = ctx.createGain();
+    vibGain.gain.value = 30;
+    vib.connect(vibGain);
+    vibGain.connect(osc.frequency);
+
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.value = 1200;
+    filter.Q.value = 1.5;
+
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.4, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.9);
+
+    osc.connect(filter);
+    filter.connect(g);
+    g.connect(ctx.destination);
+    osc.start(t);
+    vib.start(t);
+    osc.stop(t + 1);
+    vib.stop(t + 1);
+  }
+
+  // Victory fanfare 🎺
+  function soundVictory() {
+    const ctx = getCtx();
+    const t = ctx.currentTime;
+    const notes = [
+      { f: 523, s: 0,    d: 0.15 },
+      { f: 659, s: 0.15, d: 0.15 },
+      { f: 784, s: 0.30, d: 0.15 },
+      { f: 1047,s: 0.45, d: 0.5  },
+      { f: 880, s: 0.5,  d: 0.2  },
+      { f: 1047,s: 0.7,  d: 0.6  },
+    ];
+    notes.forEach(({ f, s, d }) => {
+      ['square', 'sine'].forEach((type, idx) => {
+        const osc = ctx.createOscillator();
+        osc.type = type;
+        osc.frequency.value = f * (idx === 1 ? 2 : 1);
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0, t + s);
+        g.gain.linearRampToValueAtTime(idx === 0 ? 0.3 : 0.1, t + s + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.001, t + s + d);
+        osc.connect(g);
+        g.connect(ctx.destination);
+        osc.start(t + s);
+        osc.stop(t + s + d + 0.05);
+      });
+    });
+  }
+
+  // ======================================================================
+  // Generate stars
+  const starsEl = document.getElementById('stars');
+  for (let i = 0; i < 80; i++) {
+    const s = document.createElement('div');
+    s.className = 'star';
+    const size = Math.random() * 3 + 1;
+    s.style.cssText = `width:${size}px;height:${size}px;top:${Math.random()*100}%;left:${Math.random()*100}%;animation-delay:${Math.random()*3}s;animation-duration:${1.5+Math.random()*2}s`;
+    starsEl.appendChild(s);
+  }
+
+  let hp = 100;
+  let maxHp = 100;
+  let combo = 0;
+  let lastPunch = 0;
+  let isDead = false;
+
+  const sorryTexts = [
+    "I'M SORRY! 😭", "PLEASE STOP! 😢", "OWW OWW OWW!", 
+    "NO MORE!! 😩", "MERCY!! 🙏", "I GIVE UP! 😵",
+    "YOU'RE TOO STRONG!", "I'M WEAK! 😭", "FORGIVE ME! 😢"
+  ];
+  const powWords = ["POW!", "BAM!", "WHAM!", "KAPOW!", "SMASH!", "BOOM!"];
+  const monsterFaces = ["😈", "👾", "🤡", "💀", "👻"];
+
+  function punch(e) {
+    if (isDead) return;
+    
+    const now = Date.now();
+    if (now - lastPunch < 200) return; // slight debounce
+    lastPunch = now;
+
+    const damage = Math.floor(Math.random() * 8) + 5;
+    hp = Math.max(0, hp - damage);
+
+    // Sound: punch thud (harder hit = more intensity)
+    soundPunch(0.8 + (1 - hp / maxHp) * 0.8);
+    // Sound: monster ow
+    setTimeout(() => soundOw(), 80);
+
+    // Update HP bar
+    document.getElementById('hpBar').style.width = (hp / maxHp * 100) + '%';
+
+    // Combo
+    combo++;
+    updateCombo();
+
+    // Monster hit animation
+    const monster = document.getElementById('monster');
+    monster.classList.remove('hit');
+    void monster.offsetWidth;
+    monster.classList.add('hit');
+
+    // Change monster face based on HP
+    if (hp < 20) monster.textContent = '😭';
+    else if (hp < 50) monster.textContent = '😰';
+    else if (hp < 75) monster.textContent = '😱';
+
+    // Speech bubble
+    const bubble = document.getElementById('bubble');
+    bubble.textContent = sorryTexts[Math.floor(Math.random() * sorryTexts.length)];
+    bubble.classList.remove('show');
+    void bubble.offsetWidth;
+    bubble.classList.add('show');
+
+    // POW effect
+    spawnPow(e);
+
+    // Button press animation
+    const btn = document.getElementById('punchBtn');
+    btn.classList.add('pressing', 'ripple');
+    setTimeout(() => btn.classList.remove('pressing', 'ripple'), 300);
+
+    // Screen shake on big combos
+    if (combo % 5 === 0) {
+      document.body.classList.remove('shake');
+      void document.body.offsetWidth;
+      document.body.classList.add('shake');
+      soundCombo();
+    }
+
+    if (hp <= 0) {
+      isDead = true;
+      soundDeath();
+      setTimeout(() => { soundVictory(); showVictory(); }, 800);
+      monster.classList.remove('hit');
+      monster.classList.add('dead');
+    }
+  }
+
+  function spawnPow(e) {
+    const pow = document.createElement('div');
+    pow.className = 'pow';
+    pow.textContent = powWords[Math.floor(Math.random() * powWords.length)];
+    
+    const x = e ? (e.clientX || e.touches?.[0]?.clientX || window.innerWidth/2) : window.innerWidth/2;
+    const y = e ? (e.clientY || e.touches?.[0]?.clientY || window.innerHeight/2) : window.innerHeight/2;
+    
+    pow.style.left = x + 'px';
+    pow.style.top = (y - 40) + 'px';
+    pow.style.fontSize = (3 + Math.random() * 2) + 'rem';
+    pow.style.color = ['#ffe135','#ff4d8d','#c77dff','#ffffff'][Math.floor(Math.random()*4)];
+    pow.style.transform = `rotate(${-15 + Math.random()*30}deg)`;
+    
+    document.body.appendChild(pow);
+    void pow.offsetWidth;
+    pow.classList.add('burst');
+    setTimeout(() => pow.remove(), 700);
+  }
+
+  function updateCombo() {
+    const el = document.getElementById('combo');
+    if (combo >= 10) {
+      el.textContent = `🔥 ${combo}x COMBO! SHE'S ON FIRE!`;
+      el.classList.add('hot');
+    } else if (combo >= 5) {
+      el.textContent = `⚡ ${combo}x COMBO! KEEP GOING!`;
+      el.classList.remove('hot');
+    } else if (combo >= 2) {
+      el.textContent = `💥 ${combo}x COMBO!`;
+      el.classList.remove('hot');
+    } else {
+      el.textContent = '';
+      el.classList.remove('hot');
+    }
+  }
+
+  function showVictory() {
+    spawnConfetti();
+    document.getElementById('victory').classList.add('show');
+  }
+
+  function spawnConfetti() {
+    const colors = ['#ff4d8d','#ffe135','#c77dff','#ff1a6c','#00f5d4','#ffffff'];
+    const shapes = ['border-radius:50%', 'border-radius:0', 'transform:rotate(45deg)'];
+    for (let i = 0; i < 80; i++) {
+      setTimeout(() => {
+        const c = document.createElement('div');
+        c.className = 'confetti-piece';
+        c.style.cssText = `
+          left:${Math.random()*100}vw;
+          top:-20px;
+          background:${colors[Math.floor(Math.random()*colors.length)]};
+          ${shapes[Math.floor(Math.random()*shapes.length)]};
+          width:${6+Math.random()*8}px;
+          height:${6+Math.random()*8}px;
+          opacity:1;
+          animation:confettiFall ${1.5+Math.random()*2}s ease forwards;
+        `;
+        document.body.appendChild(c);
+        setTimeout(() => c.remove(), 3500);
+      }, i * 40);
+    }
+  }
+
+  // Add confetti keyframe dynamically
+  const style = document.createElement('style');
+  style.textContent = `
+    @keyframes confettiFall {
+      0%   { transform: translateY(0) rotate(0deg); opacity: 1; }
+      100% { transform: translateY(100vh) rotate(${Math.random()*720}deg); opacity: 0; }
+    }
+  `;
+  document.head.appendChild(style);
+
+  function resetGame() {
+    hp = maxHp;
+    combo = 0;
+    isDead = false;
+    document.getElementById('hpBar').style.width = '100%';
+    document.getElementById('monster').textContent = '😈';
+    document.getElementById('monster').classList.remove('dead', 'hit');
+    document.getElementById('combo').textContent = '';
+    document.getElementById('combo').classList.remove('hot');
+    document.getElementById('victory').classList.remove('show');
+  }
+
+  // Touch support
+  document.getElementById('punchBtn').addEventListener('touchstart', (e) => {
+    e.preventDefault();
+    punch(e);
+  }, { passive: false });
+</script>
+</body>
+</html>
